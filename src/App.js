@@ -1,50 +1,47 @@
-import React, { Component } from "react"
-import logo from "./logo.svg"
-import "./App.css"
+import React, { useState, useEffect } from "react";
+import TodoList from "./components/TodoList";
+import HamburgerMenu from "./components/HamburgerMenu";
+import Auth from "./components/Auth";
+import { db, auth } from "./firebase";
+import { onAuthStateChanged, signOut } from "firebase/auth";
+import { endAt, onValue, orderByChild, push, query, ref, remove, startAt, update } from "firebase/database";
 
-class LambdaDemo extends Component {
-  constructor(props) {
-    super(props)
-    this.state = { loading: false, msg: null }
-  }
+const App = () => {
+  const [user, setUser] = useState(null);
+  const [lists, setLists] = useState([]);
 
-  handleClick = api => e => {
-    e.preventDefault()
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      if (currentUser) {
+        const tasksRef = ref(db, "lists");
+        const tasksQuery = query(tasksRef, orderByChild("uid"), startAt(currentUser.uid), endAt(currentUser.uid + "\uf8ff"));
+        onValue(tasksQuery, (snapshot) => {
+          console.log(snapshot.val());
+          setLists(Object.keys(snapshot.val()));
+        });
+      }
+    });
+    return () => unsubscribe();
+  }, []);
 
-    this.setState({ loading: true })
-    fetch("/.netlify/functions/" + api)
-      .then(response => response.json())
-      .then(json => this.setState({ loading: false, msg: json.msg }))
-  }
+  const handleLogout = () => {
+    signOut(auth).catch((error) => console.error("Error signing out:", error));
+  };
 
-  render() {
-    const { loading, msg } = this.state
+  return (
+    <div className="App bg-gray-100 min-h-screen">
+      <header className="bg-[#6b46e5] shadow-md p-6">
+        <div className="flex justify-between items-center">
+          <h1 className="text-2xl font-bold text-white">Todo App</h1>
+          {user && <HamburgerMenu onLogout={handleLogout} />}
+        </div>
+      </header>
+      <main className="container mx-auto px-4 py-8">
+        {user ? lists.length > 0 ? <TodoList db={db} code={lists[0]} user={user} /> : <div>Empty state</div>  : <Auth setUser={setUser} />}
+      </main>
+    </div>
+  );
+};
 
-    return (
-      <p>
-        <button onClick={this.handleClick("hello")}>{loading ? "Loading..." : "Call Lambda"}</button>
-        <button onClick={this.handleClick("async-dadjoke")}>{loading ? "Loading..." : "Call Async Lambda"}</button>
-        <br />
-        <span>{msg}</span>
-      </p>
-    )
-  }
-}
-
-class App extends Component {
-  render() {
-    return (
-      <div className="App">
-        <header className="App-header">
-          <img src={logo} className="App-logo" alt="logo" />
-          <p>
-            Edit <code>src/App.js</code> and save to reload.
-          </p>
-          <LambdaDemo />
-        </header>
-      </div>
-    )
-  }
-}
-
-export default App
+export default App;

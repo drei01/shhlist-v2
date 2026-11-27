@@ -5,18 +5,50 @@ import { v4 as uuidv4 } from 'uuid';
 const TodoList = ({ db, code, user, userName }) => {
   const [todos, setTodos] = useState([]);
   const [newTodo, setNewTodo] = useState('');
+  const [listDetails, setListDetails] = useState(null);
+  const [shareError, setShareError] = useState('');
+  const [shareMessage, setShareMessage] = useState('');
+  const isOwner = listDetails?.code === code && listDetails.uid === user?.uid;
 
   useEffect(() => {
+    setListDetails(null);
+    setShareError('');
+    setShareMessage('');
     if (code) {
       const listRef = ref(db, `lists/${code}`);
-      onValue(listRef, (snapshot) => {
+      return onValue(listRef, (snapshot) => {
         const list = snapshot.val();
+        setListDetails(list ? { ...list, code } : null);
         const tasks = Object.entries(list?.tasks || {}).map(([key, value]) => ({ id: key, ...value }));
         console.log(tasks);
         setTodos(tasks);
       });
     }
   }, [db, code]);
+
+  const shareList = async () => {
+    setShareError('');
+    setShareMessage('');
+    if (!navigator.share) {
+      try {
+        await navigator.clipboard.writeText(code);
+        setShareMessage('List code copied to the clipboard.');
+      } catch (error) {
+        setShareError('Could not copy the list code. Please copy the code above manually.');
+      }
+      return;
+    }
+    try {
+      await navigator.share({
+        title: listDetails.title || 'Shhlist',
+        text: `Join my Shhlist! My unique list code is: ${code}`
+      });
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        setShareError('Could not share the list. Please try again.');
+      }
+    }
+  };
 
   const addTodo = async (e) => {
     e.preventDefault();
@@ -94,7 +126,7 @@ const TodoList = ({ db, code, user, userName }) => {
           type="text"
           value={newTodo}
           onChange={(e) => setNewTodo(e.target.value)}
-          placeholder="Add a new todo"
+          placeholder="Add a new item e.g. 'New shoes'"
           className="flex-grow p-2 border border-gray-300 rounded-l focus:outline-none focus:ring-2 focus:ring-[#6b46e5]"
         />
         <button
@@ -104,6 +136,21 @@ const TodoList = ({ db, code, user, userName }) => {
           Add
         </button>
       </form>
+      {isOwner && (
+        <div className="mt-6 text-center">
+          <p>Your unique list code is:</p>
+          <p className="mt-1 font-bold">{code}</p>
+          <button
+            type="button"
+            onClick={shareList}
+            className="mt-4 bg-[#6b46e5] text-white px-4 py-2 rounded hover:bg-[#5a3bc4] focus:outline-none focus:ring-2 focus:ring-[#6b46e5] focus:ring-offset-2"
+          >
+            Share
+          </button>
+          {shareMessage && <p role="status" className="mt-2 text-gray-700">{shareMessage}</p>}
+          {shareError && <p role="alert" className="mt-2 text-red-600">{shareError}</p>}
+        </div>
+      )}
     </div>
   );
 };

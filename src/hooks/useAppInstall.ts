@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 export default function useAppInstall() {
   const [canInstall, setCanInstall] = useState(false);
-  const promptRef = useRef(null);
+  const promptRef = useRef<BeforeInstallPromptEvent | null>(null);
   const installedRef = useRef(false);
 
   useEffect(() => {
@@ -14,7 +14,7 @@ export default function useAppInstall() {
       promptRef.current = null;
       setCanInstall(false);
     };
-    const handleInstallPrompt = (event) => {
+    const handleInstallPrompt = (event: BeforeInstallPromptEvent) => {
       if (installedRef.current || isStandalone()) return;
       event.preventDefault();
       promptRef.current = event;

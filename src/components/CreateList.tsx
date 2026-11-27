@@ -2,12 +2,21 @@ import React, { useState } from 'react';
 import { ref, setWithPriority } from 'firebase/database';
 import { generateCode } from '../services/projectService';
 
-const CreateList = ({ db, user, onCreated }) => {
+import type { Database } from "firebase/database";
+import type { User } from "firebase/auth";
+
+interface CreateListProps {
+  db: Database;
+  user: User;
+  onCreated: (code: string) => void;
+}
+
+const CreateList = ({ db, user, onCreated }: CreateListProps) => {
   const [title, setTitle] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!title.trim() || saving) return;
     setSaving(true);

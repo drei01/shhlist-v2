@@ -3,13 +3,13 @@ import ReactDOM from 'react-dom';
 import { act, Simulate } from 'react-dom/test-utils';
 import HamburgerMenu from './HamburgerMenu';
 
-let root;
-let displayMode;
+let root: HTMLDivElement;
+let displayMode: { matches: boolean; addEventListener: jest.Mock; removeEventListener: jest.Mock };
 const originalMatchMedia = window.matchMedia;
 
 beforeEach(() => {
   displayMode = { matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() };
-  window.matchMedia = jest.fn(() => displayMode);
+  window.matchMedia = jest.fn(() => displayMode as unknown as MediaQueryList);
   root = document.createElement('div');
   document.body.appendChild(root);
 });
@@ -21,11 +21,11 @@ afterEach(() => {
 });
 
 const renderMenu = () => act(() => {
-  ReactDOM.render(<HamburgerMenu lists={[]} friendLists={[]} onLogout={jest.fn()} onCreateList={jest.fn()}>{(button) => button}</HamburgerMenu>, root);
+  ReactDOM.render(<HamburgerMenu lists={[]} friendLists={[]} onSelectList={jest.fn()} onLogout={jest.fn()} onCreateList={jest.fn()}>{(button) => button}</HamburgerMenu>, root);
 });
 const installButton = () => Array.from(root.querySelectorAll('button')).find((button) => button.textContent === 'Install App');
-const offerInstall = (outcome = 'dismissed') => {
-  const event = new Event('beforeinstallprompt', { cancelable: true });
+const offerInstall = (outcome: 'accepted' | 'dismissed' = 'dismissed') => {
+  const event = new Event('beforeinstallprompt', { cancelable: true }) as BeforeInstallPromptEvent & { prompt: jest.Mock };
   event.prompt = jest.fn().mockResolvedValue(undefined);
   event.userChoice = Promise.resolve({ outcome });
   act(() => { window.dispatchEvent(event); });
@@ -37,8 +37,8 @@ it('shows Install App beneath Create List only after an install prompt is availa
   expect(installButton()).toBeUndefined();
   const event = offerInstall();
   expect(event.defaultPrevented).toBe(true);
-  expect(installButton().parentElement.previousElementSibling.textContent).toBe('Create List');
-  act(() => { Simulate.click(installButton()); });
+  expect(installButton()!.parentElement!.previousElementSibling!.textContent).toBe('Create List');
+  act(() => { Simulate.click(installButton()!); });
   expect(event.prompt).toHaveBeenCalledTimes(1);
   expect(installButton()).toBeUndefined();
   await event.prompt.mock.results[0].value;
@@ -75,7 +75,7 @@ it('hides a pending prompt when the display mode changes to standalone', () => {
 it('consumes an accepted prompt and ignores later install offers', async () => {
   renderMenu();
   const event = offerInstall('accepted');
-  act(() => { Simulate.click(installButton()); });
+  act(() => { Simulate.click(installButton()!); });
   await event.prompt.mock.results[0].value;
   await event.userChoice;
   offerInstall();

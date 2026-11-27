@@ -1,23 +1,35 @@
 import React, { useEffect, useRef, useState } from 'react';
 import useAppInstall from '../hooks/useAppInstall';
 
-const HamburgerMenu = ({ onLogout, onCreateList, onSelectList, lists, friendLists, listsLoading, friendsLoading, activeCode, children }) => {
+interface HamburgerMenuProps {
+  onLogout: () => void;
+  onCreateList: () => void;
+  onSelectList: (code: string) => void;
+  lists: { code: string; title?: string }[];
+  friendLists: { code: string; title?: string }[];
+  listsLoading?: boolean;
+  friendsLoading?: boolean;
+  activeCode?: string | null;
+  children: (button: React.ReactNode) => React.ReactNode;
+}
+
+const HamburgerMenu = ({ onLogout, onCreateList, onSelectList, lists, friendLists, listsLoading, friendsLoading, activeCode, children }: HamburgerMenuProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const { canInstall, installApp } = useAppInstall();
-  const triggerRef = useRef(null);
-  const closeRef = useRef(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const closeMenu = () => {
     setIsOpen(false);
-    if (triggerRef.current) triggerRef.current.focus();
+    if (triggerRef.current) triggerRef.current?.focus();
   };
 
   useEffect(() => {
     if (!isOpen) return;
-    closeRef.current.focus();
-    const handleKeyDown = (event) => {
+    closeRef.current?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsOpen(false);
-        triggerRef.current.focus();
+        triggerRef.current?.focus();
       }
     };
     document.addEventListener('keydown', handleKeyDown);
@@ -55,7 +67,7 @@ const HamburgerMenu = ({ onLogout, onCreateList, onSelectList, lists, friendList
         aria-hidden="true"
       />
       <div className="drawer-content">{children(menuButton)}</div>
-      <div className="drawer-side z-30" inert={isOpen ? undefined : ''}>
+      <div className="drawer-side z-30" {...(isOpen ? {} : { inert: '' })}>
         <label htmlFor="navigation-drawer" aria-label="Close menu" className="drawer-overlay" onClick={closeMenu} />
         <nav id="navigation-sidebar" aria-label="Main navigation" className="min-h-full w-80 max-w-[85vw] bg-white p-4 text-gray-700 shadow-xl">
           <div className="mb-6 flex items-center justify-between">

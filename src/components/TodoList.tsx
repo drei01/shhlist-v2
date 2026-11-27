@@ -1,11 +1,22 @@
-import { endAt, onValue, orderByChild, push, query, ref, remove, startAt, update } from "firebase/database";
+import { onValue, push, ref, remove, update } from "firebase/database";
 import React, { useEffect, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 
-const TodoList = ({ db, code, user, userName }) => {
-  const [todos, setTodos] = useState([]);
+import type { Database } from "firebase/database";
+import type { User } from "firebase/auth";
+import type { ListData, Todo } from "../types";
+
+interface TodoListProps {
+  db: Database;
+  code: string;
+  user: User;
+  userName: string | null;
+}
+
+const TodoList = ({ db, code, user, userName }: TodoListProps) => {
+  const [todos, setTodos] = useState<(Todo & { id: string })[]>([]);
   const [newTodo, setNewTodo] = useState('');
-  const [listDetails, setListDetails] = useState(null);
+  const [listDetails, setListDetails] = useState<ListData | null>(null);
   const [shareError, setShareError] = useState('');
   const [shareMessage, setShareMessage] = useState('');
   const isOwner = listDetails?.code === code && listDetails.uid === user?.uid;
@@ -19,7 +30,7 @@ const TodoList = ({ db, code, user, userName }) => {
     if (code) {
       const listRef = ref(db, `lists/${code}`);
       return onValue(listRef, (snapshot) => {
-        const list = snapshot.val();
+        const list = snapshot.val() as ListData | null;
         setListDetails(list ? { ...list, code } : null);
         const tasks = Object.entries(list?.tasks || {}).map(([key, value]) => ({ id: key, ...value }));
         console.log(tasks);
@@ -42,17 +53,17 @@ const TodoList = ({ db, code, user, userName }) => {
     }
     try {
       await navigator.share({
-        title: listDetails.title || 'Shhlist',
+        title: listDetails?.title || 'Shhlist',
         text: `Join my Shhlist! My unique list code is: ${code}`
       });
     } catch (error) {
-      if (error.name !== 'AbortError') {
+      if (!(error instanceof Error) || error.name !== 'AbortError') {
         setShareError('Could not share the list. Please try again.');
       }
     }
   };
 
-  const addTodo = async (e) => {
+  const addTodo = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (newTodo.trim() !== '') {
       const tasksRef = ref(db, `lists/${code}/tasks`);
@@ -68,7 +79,7 @@ const TodoList = ({ db, code, user, userName }) => {
     }
   };
 
-  const toggleTodo = async (id, finished) => {
+  const toggleTodo = async (id: string, finished: boolean) => {
     const todoRef = ref(db, `lists/${code}/tasks/${id}`);
     await update(todoRef, {
       finished: !finished,
@@ -78,7 +89,7 @@ const TodoList = ({ db, code, user, userName }) => {
     });
   };
 
-  const deleteTodo = async (id) => {
+  const deleteTodo = async (id: string) => {
     if (!window.confirm('Delete this item? This cannot be undone.')) return;
 
     const todoRef = ref(db, `lists/${code}/tasks/${id}`);
@@ -105,7 +116,7 @@ const TodoList = ({ db, code, user, userName }) => {
               <div className="text-xs text-gray-500 mt-1">
                 Created by {todo.created_by} {todo.created_at && `on ${new Date(todo.created_at).toLocaleString()}`}
               </div>
-              {todo.toggled_at >= oneYearAgo.getTime() && (!isOwner || todo.toggled_by_uid === user.uid || todo.toggled_by === user.uid) && (
+              {todo.toggled_at !== undefined && todo.toggled_at >= oneYearAgo.getTime() && (!isOwner || todo.toggled_by_uid === user.uid || todo.toggled_by === user.uid) && (
                 <div className="text-xs text-gray-500 mt-1">
                   {todo.finished ? 'Checked off' : 'Reopened'} by {todo.toggled_by} on {new Date(todo.toggled_at).toLocaleString()}
                 </div>
@@ -165,10 +176,5 @@ const TodoList = ({ db, code, user, userName }) => {
     </div>
   );
 };
-
-function DateDisplay({ date }) {
-  if (!date) return null;
-  return <>on {new Date(date).toLocaleString()}</>;
-}
 
 export default TodoList;

@@ -1,4 +1,4 @@
-export function generateCode(len) {
+export function generateCode(len: number) {
     var text = "";
     var possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 

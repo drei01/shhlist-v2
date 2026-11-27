@@ -7,14 +7,17 @@ import { db, auth } from "./firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { endAt, onValue, orderByChild, query, ref, startAt } from "firebase/database";
 
+import type { User } from "firebase/auth";
+import type { ListData, UserData } from "./types";
+
 const App = () => {
-  const [user, setUser] = useState(null);
-  const [userName, setUserName] = useState(null);
-  const [lists, setLists] = useState(null);
-  const [listData, setListData] = useState({});
-  const [friendProjects, setFriendProjects] = useState(null);
-  const [friendListData, setFriendListData] = useState({});
-  const [selectedCode, setSelectedCode] = useState(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [userName, setUserName] = useState<string | null>(null);
+  const [lists, setLists] = useState<string[] | null>(null);
+  const [listData, setListData] = useState<Record<string, ListData | null>>({});
+  const [friendProjects, setFriendProjects] = useState<string[] | null>(null);
+  const [friendListData, setFriendListData] = useState<Record<string, ListData | null>>({});
+  const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [page, setPage] = useState(window.location.hash);
 
   useEffect(() => {
@@ -25,8 +28,8 @@ const App = () => {
 
   const friendCodes = Object.keys(friendListData).filter((code) => friendListData[code]);
   const availableCodes = [...(lists || []), ...friendCodes];
-  const activeCode = availableCodes.includes(selectedCode) ? selectedCode : availableCodes[0];
-  const listTitle = (listData[activeCode] || friendListData[activeCode])?.title || '';
+  const activeCode = selectedCode !== null && availableCodes.includes(selectedCode) ? selectedCode : availableCodes[0];
+  const listTitle = (listData[activeCode || ""] || friendListData[activeCode || ""])?.title || '';
   const friendsLoading = friendProjects === null || friendProjects.some((code) => !Object.prototype.hasOwnProperty.call(friendListData, code));
 
   useEffect(() => {
@@ -40,8 +43,8 @@ const App = () => {
   }, [friendProjects]);
 
   useEffect(() => {
-    let unsubscribeLists;
-    let unsubscribeUser;
+    let unsubscribeLists: (() => void) | undefined;
+    let unsubscribeUser: (() => void) | undefined;
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       if (unsubscribeLists) unsubscribeLists();
       if (unsubscribeUser) unsubscribeUser();
@@ -55,12 +58,12 @@ const App = () => {
       if (currentUser) {
         const userRef = ref(db, `users/${currentUser.uid}`);
         unsubscribeUser = onValue(userRef, (snapshot) => {
-          const userData = snapshot.val();
+          const userData = snapshot.val() as UserData | null;
           setUserName(userData?.name || null);
-          const codes = [...new Set(Object.values(userData?.friendProjects || {})
+          const codes = Array.from(new Set(Object.values(userData?.friendProjects || {})
             .map((project) => project?.code)
-            .filter((code) => typeof code === "string" && code &&
-              !['.', '#', '$', '[', ']', '/'].some((character) => code.includes(character))))];
+            .filter((code): code is string => typeof code === "string" && code.length > 0 &&
+              !['.', '#', '$', '[', ']', '/'].some((character) => code.includes(character)))));
           setFriendProjects(codes);
         });
         const tasksRef = ref(db, "lists");
@@ -118,7 +121,15 @@ const App = () => {
   );
 };
 
-function Content({ user, lists, setUser, activeCode, userName }) {
+interface ContentProps {
+  user: User | null;
+  lists: string[] | null;
+  setUser: React.Dispatch<React.SetStateAction<User | null>>;
+  activeCode: string | undefined;
+  userName: string | null;
+}
+
+function Content({ user, lists, setUser, activeCode, userName }: ContentProps) {
   if (!user) {
     return <Auth setUser={setUser} />
   }
@@ -133,7 +144,7 @@ function Content({ user, lists, setUser, activeCode, userName }) {
     </div>
   }
 
-  if (lists.length > 0) {
+  if (lists.length > 0 && activeCode) {
     return <TodoList db={db} code={activeCode} user={user} userName={userName} />
   }
 

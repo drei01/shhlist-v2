@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
 import { auth } from '../firebase';
 
-const Auth = ({ setUser }) => {
+import type { User } from "firebase/auth";
+
+const Auth = (_props: { setUser: React.Dispatch<React.SetStateAction<User | null>> }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLogin, setIsLogin] = useState(true);
 
-  const handleAuth = async (e) => {
+  const handleAuth = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     try {
       if (isLogin) {
@@ -17,7 +19,7 @@ const Auth = ({ setUser }) => {
       }
     } catch (error) {
       console.error("Error:", error);
-      alert(error.message);
+      alert(error instanceof Error ? error.message : "Authentication failed");
     }
   };
 

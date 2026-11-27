@@ -4,13 +4,16 @@ import { v4 as uuidv4 } from 'uuid';
 
 const TodoList = ({ db, code, user }) => {
   const [todos, setTodos] = useState([]);
+  const [listName, setListName] = useState('');
   const [newTodo, setNewTodo] = useState('');
 
   useEffect(() => {
     if (code) {
       const tasksRef = ref(db, `lists/${code}`);
       onValue(tasksRef, (snapshot) => {
-        const tasks = Object.entries(snapshot.val().tasks).map(([key, value]) => ({id: key, ...value}));
+        const list = snapshot.val();
+        setListName(list?.title || '');
+        const tasks = Object.entries(list?.tasks || {}).map(([key, value]) => ({id: key, ...value}));
         console.log(tasks);
         setTodos(tasks);
       });
@@ -50,7 +53,7 @@ const TodoList = ({ db, code, user }) => {
 
   return (
     <div className="max-w-md mx-auto mt-8">
-      <h2 className="text-2xl font-bold mb-4">Todo List</h2>
+      <h2 className="text-2xl font-bold mb-4">{listName}</h2>
       <ul className="mb-4">
         {todos.map((todo) => (
           <li key={todo.id} className="flex mb-4 border border-gray-200 rounded overflow-hidden">

@@ -9,6 +9,8 @@ const TodoList = ({ db, code, user, userName }) => {
   const [shareError, setShareError] = useState('');
   const [shareMessage, setShareMessage] = useState('');
   const isOwner = listDetails?.code === code && listDetails.uid === user?.uid;
+  const oneYearAgo = new Date();
+  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
 
   useEffect(() => {
     setListDetails(null);
@@ -101,11 +103,11 @@ const TodoList = ({ db, code, user, userName }) => {
                 <span className={todo.finished ? 'line-through' : ''}>{todo.title}</span>
               </div>
               <div className="text-xs text-gray-500 mt-1">
-                Created by {todo.created_by} on {new Date(todo.created_at).toLocaleString()}
+                Created by {todo.created_by} {todo.created_at && `on ${new Date(todo.created_at).toLocaleString()}`}
               </div>
-              {todo.toggled_at && (
+              {todo.toggled_at >= oneYearAgo.getTime() && (!isOwner || todo.toggled_by_uid === user.uid || todo.toggled_by === user.uid) && (
                 <div className="text-xs text-gray-500 mt-1">
-                  {todo.finished ? 'Completed' : 'Reopened'} by {todo.toggled_by} on {new Date(todo.toggled_at).toLocaleString()}
+                  {todo.finished ? 'Checked off' : 'Reopened'} by {todo.toggled_by} on {new Date(todo.toggled_at).toLocaleString()}
                 </div>
               )}
             </div>
@@ -121,7 +123,16 @@ const TodoList = ({ db, code, user, userName }) => {
           </li>
         ))}
       </ul>
-      <form onSubmit={addTodo} className="flex">
+      <form
+        onSubmit={addTodo}
+        onKeyDown={(event) => {
+          if (event.metaKey && event.key === 'Enter' && !event.repeat && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            event.currentTarget.requestSubmit();
+          }
+        }}
+        className="flex"
+      >
         <input
           type="text"
           value={newTodo}
@@ -143,7 +154,7 @@ const TodoList = ({ db, code, user, userName }) => {
           <button
             type="button"
             onClick={shareList}
-            className="mt-4 bg-[#6b46e5] text-white px-4 py-2 rounded hover:bg-[#5a3bc4] focus:outline-none focus:ring-2 focus:ring-[#6b46e5] focus:ring-offset-2"
+            className="mt-4 bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-800 focus:ring-offset-2"
           >
             Share
           </button>

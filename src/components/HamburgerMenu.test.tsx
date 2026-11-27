@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 const renderMenu = () => act(() => {
-  ReactDOM.render(<HamburgerMenu lists={[]} friendLists={[]} onSelectList={jest.fn()} onLogout={jest.fn()} onCreateList={jest.fn()}>{(button) => button}</HamburgerMenu>, root);
+  ReactDOM.render(<HamburgerMenu lists={[]} friendLists={[]} onSelectList={jest.fn()} onLogout={jest.fn()} onCreateList={jest.fn()} onEnterListCode={jest.fn()}>{(button) => button}</HamburgerMenu>, root);
 });
 const installButton = () => Array.from(root.querySelectorAll('button')).find((button) => button.textContent === 'Install App');
 const offerInstall = (outcome: 'accepted' | 'dismissed' = 'dismissed') => {

@@ -90,6 +90,7 @@ const TodoList = ({ db, code, user, userName }: TodoListProps) => {
   };
 
   const deleteTodo = async (id: string) => {
+    if (!todos.some((todo) => todo.id === id && todo.created_by_uid === user.uid)) return;
     if (!window.confirm('Delete this item? This cannot be undone.')) return;
 
     const todoRef = ref(db, `lists/${code}/tasks/${id}`);
@@ -122,7 +123,7 @@ const TodoList = ({ db, code, user, userName }: TodoListProps) => {
                 </div>
               )}
             </div>
-            <button
+            {todo.created_by_uid === user.uid && <button
               onClick={() => deleteTodo(todo.id)}
               className="flex items-center justify-center px-4 bg-red-100 text-red-500 hover:bg-red-200 hover:text-red-600 focus:outline-none transition-colors duration-200"
               aria-label="Delete todo"
@@ -130,7 +131,7 @@ const TodoList = ({ db, code, user, userName }: TodoListProps) => {
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
               </svg>
-            </button>
+            </button>}
           </li>
         ))}
       </ul>

@@ -5,7 +5,7 @@ import Auth from "./components/Auth";
 import CreateList from "./components/CreateList";
 import { db, auth } from "./firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { endAt, onValue, orderByChild, query, ref, startAt } from "firebase/database";
+import { endAt, get, onValue, orderByChild, query, ref, set, startAt } from "firebase/database";
 
 import type { User } from "firebase/auth";
 import type { ListData, UserData } from "./types";
@@ -88,6 +88,28 @@ const App = () => {
     signOut(auth).catch((error) => console.error("Error signing out:", error));
   };
 
+  const handleEnterListCode = async () => {
+    if (!user) return;
+    const code = window.prompt("Enter your friend's code")?.trim();
+    if (!code) return;
+    if (/[.#$\[\]/\u0000-\u001f\u007f]/.test(code)) {
+      window.alert("That list doesn't exist.");
+      return;
+    }
+    try {
+      const snapshot = await get(ref(db, `lists/${code}`));
+      if (!snapshot.exists()) {
+        window.alert("That list doesn't exist.");
+        return;
+      }
+      if (snapshot.val().uid !== user.uid && !friendProjects?.includes(code)) {
+        await set(ref(db, `users/${user.uid}/friendProjects/${code}`), { code });
+      }
+    } catch (error) {
+      window.alert('Could not add the list. Please try again.');
+    }
+  };
+
   return (
     <HamburgerMenu
       lists={(lists || []).map((code) => ({ ...listData[code], code }))}
@@ -96,6 +118,7 @@ const App = () => {
       friendsLoading={friendsLoading}
       activeCode={page === '#/create-list' ? null : activeCode}
       onSelectList={(code) => { setSelectedCode(code); window.location.hash = '/'; }}
+      onEnterListCode={handleEnterListCode}
       onLogout={handleLogout} onCreateList={() => { window.location.hash = "/create-list"; }}>
       {(menuButton) => <div className="App bg-gray-100 min-h-screen">
       <header className="sticky top-0 z-20 bg-[#6b46e5] shadow-md px-6 py-3">

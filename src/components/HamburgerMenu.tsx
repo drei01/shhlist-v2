@@ -4,6 +4,7 @@ import useAppInstall from '../hooks/useAppInstall';
 interface HamburgerMenuProps {
   onLogout: () => void;
   onCreateList: () => void;
+  onEnterListCode: () => void;
   onSelectList: (code: string) => void;
   lists: { code: string; title?: string }[];
   friendLists: { code: string; title?: string }[];
@@ -13,7 +14,7 @@ interface HamburgerMenuProps {
   children: (button: React.ReactNode) => React.ReactNode;
 }
 
-const HamburgerMenu = ({ onLogout, onCreateList, onSelectList, lists, friendLists, listsLoading, friendsLoading, activeCode, children }: HamburgerMenuProps) => {
+const HamburgerMenu = ({ onLogout, onCreateList, onEnterListCode, onSelectList, lists, friendLists, listsLoading, friendsLoading, activeCode, children }: HamburgerMenuProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const { canInstall, installApp } = useAppInstall();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -100,6 +101,7 @@ const HamburgerMenu = ({ onLogout, onCreateList, onSelectList, lists, friendList
             ))}
           </ul>
           <ul className="mt-6 space-y-2 border-t border-gray-200 pt-4">
+            <li><button type="button" onClick={() => { closeMenu(); onEnterListCode(); }} className="w-full rounded-lg px-4 py-3 text-left hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-[#6b46e5]">Enter list code</button></li>
             <li><button type="button" onClick={() => { closeMenu(); onCreateList(); }} className="w-full rounded-lg px-4 py-3 text-left hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-[#6b46e5]">Create List</button></li>
             {canInstall && <li><button type="button" onClick={() => { installApp(); closeMenu(); }} className="w-full rounded-lg px-4 py-3 text-left hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-[#6b46e5]">Install App</button></li>}
             <li><button type="button" onClick={() => { closeMenu(); onLogout(); }} className="w-full rounded-lg px-4 py-3 text-left hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-[#6b46e5]">Logout</button></li>

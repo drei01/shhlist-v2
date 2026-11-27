@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-const HamburgerMenu = ({ onLogout }) => {
+const HamburgerMenu = ({ onLogout, onCreateList }) => {
   const [isOpen, setIsOpen] = useState(false);
 
   const toggleMenu = () => {
@@ -8,10 +8,12 @@ const HamburgerMenu = ({ onLogout }) => {
   };
 
   return (
-    <div className="relative">
+    <div className="relative shrink-0">
       <button
         onClick={toggleMenu}
-        className="text-gray-500 hover:text-gray-700 focus:outline-none focus:text-gray-700"
+        className="flex items-center text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white rounded"
+        aria-label="Toggle menu"
+        aria-expanded={isOpen}
       >
         <svg className="h-6 w-6 fill-current" viewBox="0 0 24 24">
           <path
@@ -22,7 +24,10 @@ const HamburgerMenu = ({ onLogout }) => {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-48 bg-white rounded-md overflow-hidden shadow-xl z-10">
+        <div className="absolute left-0 mt-2 w-48 bg-white rounded-md overflow-hidden shadow-xl z-10">
+          <button onClick={() => { setIsOpen(false); onCreateList(); }} className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+            Create List
+          </button>
           <button onClick={onLogout} className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
             Logout
           </button>

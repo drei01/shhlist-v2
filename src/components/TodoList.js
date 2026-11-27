@@ -2,18 +2,16 @@ import { endAt, onValue, orderByChild, push, query, ref, remove, startAt, update
 import React, { useEffect, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 
-const TodoList = ({ db, code, user }) => {
+const TodoList = ({ db, code, user, userName }) => {
   const [todos, setTodos] = useState([]);
-  const [listName, setListName] = useState('');
   const [newTodo, setNewTodo] = useState('');
 
   useEffect(() => {
     if (code) {
-      const tasksRef = ref(db, `lists/${code}`);
-      onValue(tasksRef, (snapshot) => {
+      const listRef = ref(db, `lists/${code}`);
+      onValue(listRef, (snapshot) => {
         const list = snapshot.val();
-        setListName(list?.title || '');
-        const tasks = Object.entries(list?.tasks || {}).map(([key, value]) => ({id: key, ...value}));
+        const tasks = Object.entries(list?.tasks || {}).map(([key, value]) => ({ id: key, ...value }));
         console.log(tasks);
         setTodos(tasks);
       });
@@ -23,13 +21,13 @@ const TodoList = ({ db, code, user }) => {
   const addTodo = async (e) => {
     e.preventDefault();
     if (newTodo.trim() !== '') {
-      const tasksRef = ref(db, "lists");
-      await push(tasksRef, { 
-        title: newTodo, 
+      const tasksRef = ref(db, `lists/${code}/tasks`);
+      await push(tasksRef, {
+        title: newTodo,
         finished: false,
         uid: uuidv4(),
         created_at: Date.now(),
-        created_by: user.displayName || 'Anonymous',
+        created_by: userName || 'Anonymous',
         created_by_uid: user.uid
       });
       setNewTodo('');
@@ -38,22 +36,23 @@ const TodoList = ({ db, code, user }) => {
 
   const toggleTodo = async (id, finished) => {
     const todoRef = ref(db, `lists/${code}/tasks/${id}`);
-    await update(todoRef, { 
+    await update(todoRef, {
       finished: !finished,
-      toggled_by: user.displayName || 'Anonymous',
+      toggled_by: userName || 'Anonymous',
       toggled_by_uid: user.uid,
       toggled_at: Date.now()
     });
   };
 
   const deleteTodo = async (id) => {
-    const todoRef = ref(db,`lists/${code}`, id);
+    if (!window.confirm('Delete this item? This cannot be undone.')) return;
+
+    const todoRef = ref(db, `lists/${code}/tasks/${id}`);
     await remove(todoRef);
   };
 
   return (
     <div className="max-w-md mx-auto mt-8">
-      <h2 className="text-2xl font-bold mb-4">{listName}</h2>
       <ul className="mb-4">
         {todos.map((todo) => (
           <li key={todo.id} className="flex mb-4 border border-gray-200 rounded overflow-hidden">
@@ -78,8 +77,8 @@ const TodoList = ({ db, code, user }) => {
                 </div>
               )}
             </div>
-            <button 
-              onClick={() => deleteTodo(todo.id)} 
+            <button
+              onClick={() => deleteTodo(todo.id)}
               className="flex items-center justify-center px-4 bg-red-100 text-red-500 hover:bg-red-200 hover:text-red-600 focus:outline-none transition-colors duration-200"
               aria-label="Delete todo"
             >
@@ -98,8 +97,8 @@ const TodoList = ({ db, code, user }) => {
           placeholder="Add a new todo"
           className="flex-grow p-2 border border-gray-300 rounded-l focus:outline-none focus:ring-2 focus:ring-[#6b46e5]"
         />
-        <button 
-          type="submit" 
+        <button
+          type="submit"
           className="bg-[#6b46e5] text-white px-4 py-2 rounded-r hover:bg-[#5a3bc4] focus:outline-none focus:ring-2 focus:ring-[#6b46e5] focus:ring-offset-2"
         >
           Add

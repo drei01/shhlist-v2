@@ -92,7 +92,8 @@ const App = () => {
     if (!user) return;
     const code = window.prompt("Enter your friend's code")?.trim();
     if (!code) return;
-    if (/[.#$\[\]/\u0000-\u001f\u007f]/.test(code)) {
+    if (['.', '#', '$', '[', ']', '/'].some((character) => code.includes(character)) ||
+      Array.from(code).some((character) => character.charCodeAt(0) <= 31 || character.charCodeAt(0) === 127)) {
       window.alert("That list doesn't exist.");
       return;
     }
